@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fortinet Test Simulator</title>
+<style>
+  :root{
+    --bg: #0b1117;
+    --panel:#111827;
+    --muted:#94a3b8;
+    --text:#e5e7eb;
+    --accent:#22d3ee;
+    --accent-2:#60a5fa;
+    --bad:#f87171;
+    --good:#34d399;
+    --warn:#f59e0b;
+    --card:#0f172a;
+    --border:#1f2937;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:linear-gradient(180deg, var(--bg), #0a0f14 70%);
+    color:var(--text);
+    font:16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+  }
+  header{
+    position:sticky; top:0; z-index:20;
+    backdrop-filter:saturate(140%) blur(6px);
+    background:rgba(11,17,23,.8);
+    border-bottom:1px solid var(--border);
+  }
+  .wrap{max-width:1100px; margin:0 auto; padding:18px;}
+  h1{font-size:clamp(20px, 3vw, 28px); margin:0 0 6px 0; letter-spacing:.2px}
+  h2{margin:16px 0 8px 0; font-size:20px}
+  .row{display:flex; gap:16px; flex-wrap:wrap}
+  .card{
+    background:linear-gradient(180deg, var(--panel), #0b1420);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:16px;
+    box-shadow:0 10px 30px rgba(0,0,0,.25);
+  }
+  .controls .card{flex:1 1 360px}
+  label{display:block; font-weight:600; margin-bottom:6px}
+  input[type="file"], select, input[type="number"], button, .toggle{
+    width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border);
+    background:#0c1723; color:var(--text);
+  }
+  input[type="number"]{max-width:160px}
+  button{
+    background:linear-gradient(180deg, var(--accent-2), var(--accent));
+    color:#06202a; border:none; font-weight:700; cursor:pointer;
+  }
+  button.secondary{ background:#0c1723; color:var(--text); border:1px solid var(--border) }
+  .kbr{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+  .muted{color:var(--muted); font-size:14px}
+  hr{border:0; border-top:1px solid var(--border); margin:18px 0}
+  .hidden{display:none !important}
+
+  /* Exam */
+  .exam-card{margin:18px auto; max-width:980px}
+  .q-title{font-size:18px; font-weight:700; margin:0 0 8px 0}
+  .q-text{font-size:16px; margin:0 0 12px 0}
+  .opts{display:grid; gap:10px}
+  .opt{
+    display:flex; gap:10px; align-items:flex-start;
+    padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:#0a1621;
+    cursor:pointer;
+  }
+  .opt:hover{border-color:#2c3e50}
+  .opt input{margin-top:5px}
+  .progress{
+    height:10px; background:#0a1823; border-radius:999px; overflow:hidden; border:1px solid var(--border)
+  }
+  .bar{height:100%; width:0; background:linear-gradient(90deg, var(--accent-2), var(--accent))}
+  .nav{display:flex; justify-content:space-between; gap:10px; margin-top:14px}
+  .exhibits{display:grid; gap:10px; margin-top:12px}
+  .exhibits img{max-width:100%; height:auto; border-radius:12px; border:1px solid var(--border)}
+  .badge{display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:#0c1a26; border:1px solid var(--border); font-size:12px}
+  .pill{display:inline-block; padding:2px 8px; border-radius:999px; border:1px solid var(--border); background:#0c1a26; font-size:12px}
+
+  /* Results */
+  .score{
+    display:flex; gap:14px; align-items:center; padding:14px; border-radius:14px;
+    background:linear-gradient(180deg, #0b1c2a, #0a1722); border:1px solid var(--border);
+  }
+  .score .pct{font-size:28px; font-weight:800}
+  .good{color:var(--good)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+  .review .q{margin:16px 0; padding:12px; border-radius:12px; background:#0a1520; border:1px solid var(--border)}
+  .correct{border-color:#1f5139; background:#0b1e17}
+  .wrong{border-color:#5b1f1f; background:#1a0f10}
+
+  /* Small */
+  @media (max-width:640px){
+    .controls .card{flex:1 1 100%}
+  }
+
+  /* Light theme overrides */
+  :root[data-theme="light"]{
+    --bg:#f6f8fb;
+    --panel:#ffffff;
+    --muted:#475569;
+    --text:#0f172a;
+    --accent:#0ea5e9;
+    --accent-2:#6366f1;
+    --bad:#dc2626;
+    --good:#16a34a;
+    --warn:#d97706;
+    --card:#f8fafc;
+    --border:#e2e8f0;
+  }
+  [data-theme="light"] body{
+    background:linear-gradient(180deg, var(--bg), #ffffff 70%);
+    color:var(--text);
+  }
+  [data-theme="light"] header{ background:rgba(255,255,255,.85); border-bottom-color:var(--border); }
+  [data-theme="light"] .card{ background:linear-gradient(180deg, var(--panel), #f2f6fb); border-color:var(--border) }
+  [data-theme="light"] input[type="file"],
+  [data-theme="light"] select,
+  [data-theme="light"] input[type="number"],
+  [data-theme="light"] button.secondary,
+  [data-theme="light"] .toggle{
+    background:#ffffff; color:var(--text); border-color:var(--border);
+  }
+  [data-theme="light"] .opt{ background:#ffffff; border-color:var(--border) }
+  [data-theme="light"] .progress{ background:#e2e8f0; border-color:var(--border) }
+  [data-theme="light"] .exhibits img{ border-color:var(--border) }
+  [data-theme="light"] .badge, [data-theme="light"] .pill{ background:#f8fafc; border-color:var(--border) }
+  [data-theme="light"] .score{ background:linear-gradient(180deg, #eef2ff, #f8fafc); border-color:var(--border) }
+  [data-theme="light"] .review .q{ background:#ffffff; border-color:var(--border) }
+  [data-theme="light"] .correct{ border-color:#c8ead7; background:#f0fff7 }
+  [data-theme="light"] .wrong{ border-color:#f3c0c0; background:#fff5f5 }
+
+
+  /* Option highlight tokens (theme-aware) */
+  :root{
+    --opt-correct-bg:#0b1e17;
+    --opt-correct-border:#1f5139;
+    --opt-correct-text:#d1fae5;
+    --opt-wrong-bg:#1a0f10;
+    --opt-wrong-border:#5b1f1f;
+    --opt-wrong-text:#fee2e2;
+  }
+  :root[data-theme="light"]{
+    --opt-correct-bg:#ecfdf5;
+    --opt-correct-border:#10b981;
+    --opt-correct-text:#065f46;
+    --opt-wrong-bg:#fef2f2;
+    --opt-wrong-border:#ef4444;
+    --opt-wrong-text:#7f1d1d;
+  }
+  .review .opt.opt-correct{
+    border-color: var(--opt-correct-border) !important;
+    background: var(--opt-correct-bg) !important;
+    color: var(--opt-correct-text) !important;
+  }
+  .review .opt.opt-wrong{
+    border-color: var(--opt-wrong-border) !important;
+    background: var(--opt-wrong-bg) !important;
+    color: var(--opt-wrong-text) !important;
+  }
+  .pill-correct{
+    border-color: var(--opt-correct-border) !important;
+    background: var(--opt-correct-bg) !important;
+    color: var(--opt-correct-text) !important;
+  }
+  .exp{ margin-top:8px }
+  .exp p{ margin:6px 0 }
+  .exp ul{ margin:6px 0 6px 22px; padding-left:18px }
+  .exp li{ margin:4px 0 }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Fortinet Test Simulator</h1>
+    <div class="muted">Runs entirely in your browser. Load your JSON, then exhibits (images, ZIP, or folder). Nothing is uploaded.</div>
+    <div class="row" style="justify-content:flex-end; margin-top:8px">
+      <button id="themeBtn" class="secondary" style="width:auto">Light theme</button>
+    </div>
+
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="controls row">
+    <div class="card" style="flex:2">
+      <label for="jsonFile">Question Bank (JSON)</label>
+      <input id="jsonFile" type="file" accept=".json,application/json" />
+      <div id="jsonMeta" class="muted" style="margin-top:6px">No file selected.</div>
+      <hr/>
+      <label>Exhibit Images (choose one method)</label>
+      <div class="kbr">
+        <div style="flex:1">
+          <div class="muted" style="margin-bottom:6px">Select images</div>
+          <input id="imgFiles" type="file" accept="image/*" multiple />
+        </div>
+        <div style="flex:1">
+          <div class="muted" style="margin-bottom:6px">Select a ZIP of images</div>
+          <input id="zipFile" type="file" accept=".zip,application/zip" />
+        </div>
+      </div>
+      <div class="kbr" style="margin-top:10px">
+        <div style="flex:1">
+          <div class="muted" style="margin-bottom:6px">Or select a folder</div>
+          <input id="dirPicker" type="file" webkitdirectory directory multiple />
+        </div>
+      </div>
+      <div id="imgMeta" class="muted" style="margin-top:6px">0 images loaded.</div>
+    </div>
+
+    <div class="card" style="flex:1">
+      <label>Question Selection</label>
+      <div class="kbr">
+        <label class="pill"><input type="radio" name="mode" value="all" checked /> All questions</label>
+        <label class="pill"><input type="radio" name="mode" value="random" /> Random count</label>
+        <input id="randCount" type="number" min="1" step="1" value="10" disabled />
+      </div>
+      <hr/>
+      <div class="kbr">
+        <label class="pill"><input id="shuffleQ" type="checkbox" checked /> Shuffle questions</label>
+        <label class="pill"><input id="shuffleO" type="checkbox" checked /> Shuffle options</label>
+      </div>
+      <hr/>
+      <button id="startBtn" disabled>Start Test</button>
+      <button id="studyBtn" class="secondary" disabled style="margin-top:8px">Start Study Mode</button>
+      <button id="resumeBtn" class="secondary hidden" style="margin-top:8px">Resume in-progress attempt</button>
+    </div>
+  </section>
+
+  <section id="exam" class="exam-card card hidden"></section>
+
+  <section id="results" class="exam-card card hidden"></section>
+
+</main>
+
+<script>
+'use strict';
+
+/* ===== Utilities ===== */
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+function basename(p){
+  if(!p) return '';
+  return p.split(/[\\/]/).pop();
+}
+function extname(p){
+  const b = basename(p);
+  const i = b.lastIndexOf('.');
+  return i>=0 ? b.slice(i+1).toLowerCase() : '';
+}
+
+/* ===== State ===== */
+const state = {
+  raw: null,
+  dataset: [], // normalized
+  images: new Map(), // basename -> objectURL
+  selection: [], // chosen questions
+  answers: new Map(), // qnum -> Set of keys picked
+  pos: 0,
+  studyMode: false
+};
+
+/* ===== Loading and Normalization ===== */
+$("#jsonFile").addEventListener('change', async (e)=>{
+  const f = e.target.files[0];
+  if(!f){ $("#jsonMeta").textContent = "No file selected."; $("#startBtn").disabled = true; return; }
+  const txt = await f.text();
+  let data;
+  try{ data = JSON.parse(txt); }
+  catch(err){ $("#jsonMeta").textContent = "Invalid JSON: " + err.message; $("#startBtn").disabled = true; return; }
+
+  state.raw = data;
+  state.dataset = normalizeDataset(data);
+  $("#jsonMeta").textContent = `Loaded: ${f.name} • ${state.dataset.length} questions normalized.`;
+  $("#startBtn").disabled = state.dataset.length === 0;
+  $("#studyBtn").disabled = state.dataset.length === 0;
+});
+
+$("#imgFiles").addEventListener('change', (e)=>{
+  loadImageFiles(e.target.files);
+});
+$("#dirPicker").addEventListener('change', (e)=>{
+  loadImageFiles(e.target.files);
+});
+
+$("#zipFile").addEventListener('change', async (e)=>{
+  const zf = e.target.files[0];
+  if(!zf) return;
+  try{
+    const count = await loadImagesFromZip(zf);
+    $("#imgMeta").textContent = `${count} images loaded from ZIP.`;
+  }catch(err){
+    console.error(err);
+    $("#imgMeta").textContent = "ZIP error: " + err.message;
+  }
+});
+
+function loadImageFiles(fileList){
+  let count = 0;
+  state.images.clear();
+  for(const f of fileList){
+    if(!f.type.startsWith('image/')) continue;
+    const url = URL.createObjectURL(f);
+    state.images.set(f.name, url);
+    count++;
+  }
+  $("#imgMeta").textContent = `${count} images loaded.`;
+}
+
+$$('input[name="mode"]').forEach(r=>{
+  r.addEventListener('change', ()=>{
+    $("#randCount").disabled = ($('input[name="mode"]:checked').value !== 'random');
+  });
+});
+
+function normalizeDataset(json){
+  const arr = [];
+  const qs = Array.isArray(json) ? json
+            : Array.isArray(json.questions) ? json.questions
+            : (json.data && Array.isArray(json.data.questions)) ? json.data.questions
+            : [];
+  const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+  for(const raw of qs){
+    const number = raw.number ?? raw.id ?? raw.qid ?? null;
+
+    const qtxt = raw.question ?? raw.question_text ?? raw.prompt ?? raw.title ?? "";
+    // Options
+    let ropts = raw.options ?? raw.choices ?? raw.answers ?? raw.alternatives ?? null;
+    let options = [];
+    if(Array.isArray(ropts)){
+      for(let i=0;i<ropts.length;i++){
+        const it = ropts[i];
+        if(typeof it === "string"){
+          options.push({key: ABC[i] || String(i+1), text: it.replace(/^[A-Z]\s*[.)-]\s*/,'')});
+        }else if(typeof it === "object" && it){
+          const k = (it.key ?? it.label ?? ABC[i]) + "";
+          const t = (it.text ?? it.value ?? it.answer ?? "").toString();
+          options.push({key: k.toUpperCase(), text: t});
+        }
+      }
+    }else if(ropts && typeof ropts === "object"){
+      const keys = Object.keys(ropts).sort();
+      for(const k of keys){
+        options.push({key: k.toUpperCase(), text: String(ropts[k])});
+      }
+    }
+    // Correct
+    let corr = raw.correct ?? raw.correct_answers ?? raw.correct_answer ?? raw.answer ?? raw.answers_correct ?? null;
+    let correct = [];
+    if(Array.isArray(corr)){
+      correct = corr.map(x => String(x).toUpperCase());
+    }else if(typeof corr === "string"){
+      const letters = (corr.match(/[A-Z]/gi) || []).map(x=>x.toUpperCase());
+      if(letters.length){ correct = letters; }
+      else if(corr.trim()){
+        const idx = options.findIndex(o => o.text.trim().toLowerCase() === corr.trim().toLowerCase());
+        if(idx>=0) correct = [ options[idx].key ];
+      }
+    }else if(typeof corr === "number"){
+      correct = [ ABC[corr] ?? String(corr) ];
+    }
+    // Explanation
+    const exp = raw.explanation ?? raw.rationale ?? raw.comment ?? raw.reason ?? "";
+    const discussionSummary = raw.discussion_summary ?? "";
+
+    // Exhibits
+    let ex = raw.exhibits ?? raw.images ?? raw.exhibit ?? [];
+    if(typeof ex === "string") ex = [ex];
+    if(!Array.isArray(ex)) ex = [];
+
+    arr.push({ number, question:qtxt, options, correct, explanation: exp, discussionSummary, exhibits: ex,
+      review_flag: raw.review_flag ?? false,
+      original_correct: raw.original_correct ?? null,
+      references: Array.isArray(raw.references) ? raw.references : [] });
+  }
+  return arr.filter(q => q.question && q.options && q.options.length);
+}
+
+/* ===== ZIP Reader (no external libs) ===== */
+/* Minimal ZIP parser that supports methods: 0=store and 8=deflate.
+   It uses the DecompressionStream('deflate-raw') API for deflate. */
+async function loadImagesFromZip(file){
+  const buf = await file.arrayBuffer();
+  const view = new DataView(buf);
+  const u8 = new Uint8Array(buf);
+
+  function readU32LE(off){ return view.getUint32(off, true); }
+  function readU16LE(off){ return view.getUint16(off, true); }
+
+  // Find End of Central Directory (EOCD) signature 0x06054b50 from the end
+  const EOCD_SIG = 0x06054b50;
+  let eocd = -1;
+  for(let i=u8.length-22; i>=0 && i>u8.length-65558; i--){ // EOCD min size 22; comment max 65535
+    if(readU32LE(i) === EOCD_SIG){ eocd = i; break; }
+  }
+  if(eocd < 0) throw new Error("EOCD not found; not a ZIP file.");
+
+  const totalEntries = readU16LE(eocd + 10);
+  const cdSize = readU32LE(eocd + 12);
+  const cdOffset = readU32LE(eocd + 16);
+
+  const CEN_SIG = 0x02014b50;
+  const LOC_SIG = 0x04034b50;
+
+  let count = 0;
+  state.images.clear();
+
+  let off = cdOffset;
+  for(let n=0; n<totalEntries; n++){
+    if(readU32LE(off) !== CEN_SIG) break;
+    const compMethod = readU16LE(off + 10);
+    const compSize = readU32LE(off + 20);
+    const fnameLen = readU16LE(off + 28);
+    const extraLen = readU16LE(off + 30);
+    const commentLen = readU16LE(off + 32);
+    const localHeaderOffset = readU32LE(off + 42);
+    const nameBytes = u8.subarray(off + 46, off + 46 + fnameLen);
+    const filename = new TextDecoder().decode(nameBytes);
+
+    off = off + 46 + fnameLen + extraLen + commentLen;
+
+    // Only handle images by extension
+    const ext = extname(filename);
+    if(!['png','jpg','jpeg','gif','bmp','webp','svg'].includes(ext)) continue;
+
+    if(readU32LE(localHeaderOffset) !== LOC_SIG) continue;
+    const lfnameLen = readU16LE(localHeaderOffset + 26);
+    const lextraLen = readU16LE(localHeaderOffset + 28);
+    const dataStart = localHeaderOffset + 30 + lfnameLen + lextraLen;
+
+    let blob;
+    if(compMethod === 0){ // stored
+      const bytes = u8.subarray(dataStart, dataStart + compSize);
+      blob = new Blob([bytes], {type: `image/${ext==='svg'?'svg+xml':ext}`});
+    }else if(compMethod === 8){ // deflate
+      if(!('DecompressionStream' in window)){
+        throw new Error("Deflate decompression not supported by this browser.");
+      }
+      const comp = u8.subarray(dataStart, dataStart + compSize);
+      const ds = new DecompressionStream('deflate-raw');
+      const stream = new Blob([comp]).stream().pipeThrough(ds);
+      const decompArrayBuf = await new Response(stream).arrayBuffer();
+      blob = new Blob([decompArrayBuf], {type: `image/${ext==='svg'?'svg+xml':ext}`});
+    }else{
+      // Unsupported compression (rare for images in quiz packs)
+      continue;
+    }
+    const url = URL.createObjectURL(blob);
+    state.images.set(basename(filename), url);
+    count++;
+  }
+  $("#imgMeta").textContent = `${count} images loaded from ZIP.`;
+  return count;
+}
+
+/* ===== Progress persistence ===== */
+const PROGRESS_KEY = 'examsim_progress_v1';
+function saveProgress(){
+  try{
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify({
+      selection: state.selection,
+      answers: Array.from(state.answers.entries()).map(([k,v])=>[k, Array.from(v)]),
+      pos: state.pos
+    }));
+  }catch(e){}
+}
+function clearProgress(){
+  try{ localStorage.removeItem(PROGRESS_KEY); }catch(e){}
+  $("#resumeBtn").classList.add('hidden');
+}
+function loadSavedProgress(){
+  try{
+    const raw = localStorage.getItem(PROGRESS_KEY);
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){ return null; }
+}
+(function initResume(){
+  const saved = loadSavedProgress();
+  if(saved && Array.isArray(saved.selection) && saved.selection.length){
+    $("#resumeBtn").classList.remove('hidden');
+  }
+})();
+$("#resumeBtn").addEventListener('click', ()=>{
+  const saved = loadSavedProgress();
+  if(!saved) return;
+  state.studyMode = false;
+  state.selection = saved.selection;
+  state.answers = new Map(saved.answers.map(([k,v])=>[k, new Set(v)]));
+  state.pos = Math.min(saved.pos||0, state.selection.length-1);
+  document.querySelector('.controls').classList.add('hidden');
+  $("#results").classList.add("hidden");
+  renderQuestion();
+  $("#exam").classList.remove("hidden");
+  window.scrollTo({top:0, behavior:"smooth"});
+});
+
+/* ===== Exam Flow ===== */
+$$('input[name="mode"]').forEach(r=>{
+  r.addEventListener('change', ()=>{
+    $("#randCount").disabled = ($('input[name="mode"]:checked').value !== 'random');
+  });
+});
+
+function buildPool(){
+  const mode = $('input[name="mode"]:checked').value;
+  let pool = [...state.dataset];
+  if($("#shuffleQ").checked) shuffle(pool);
+  if(mode === 'random'){
+    const n = Math.max(1, Math.min(parseInt($("#randCount").value||"1",10), pool.length));
+    pool = pool.slice(0, n);
+  }
+  if($("#shuffleO").checked){
+    pool.forEach(q => shuffle(q.options));
+  }
+  return pool;
+}
+
+$("#startBtn").addEventListener('click', ()=>{ document.querySelector('.controls').classList.add('hidden');
+  state.studyMode = false;
+  state.selection = buildPool();
+  state.answers = new Map();
+  state.pos = 0;
+  $("#results").classList.add("hidden");
+  renderQuestion();
+  saveProgress();
+  $("#exam").classList.remove("hidden");
+  window.scrollTo({top:0, behavior:"smooth"});
+});
+
+$("#studyBtn").addEventListener('click', ()=>{ document.querySelector('.controls').classList.add('hidden');
+  state.studyMode = true;
+  state.selection = buildPool();
+  state.answers = new Map();
+  state.pos = 0;
+  $("#results").classList.add("hidden");
+  renderQuestion();
+  clearProgress();
+  $("#exam").classList.remove("hidden");
+  window.scrollTo({top:0, behavior:"smooth"});
+});
+
+function renderQuestion(){
+  if(state.studyMode) return renderStudyQuestion();
+  const el = $("#exam");
+  const q = state.selection[state.pos];
+  const total = state.selection.length;
+  const idx = state.pos + 1;
+  const isLast = idx === total;
+
+  const multi = (q.correct && q.correct.length > 1);
+  const chosen = state.answers.get(q.number) || new Set();
+
+  const pct = Math.round((idx-1)/total*100);
+
+  const navBlock = (posClass="") => `
+    <div class="nav ${posClass}">
+      <button class="secondary nav-btn" data-action="prev" ${idx===1?'disabled':''}>◀ Prev</button>
+      <div class="kbr">
+        <button class="secondary nav-btn" data-action="clear">Clear</button>
+        <button class="nav-btn" data-action="next">${isLast?'Submit Test ▶':'Next ▶'}</button>
+      </div>
+    </div>
+  `;
+
+  el.innerHTML = `
+    <div class="kbr" style="justify-content:space-between">
+      <div class="badge">Question ${idx} of ${total} ${multi?'<span class="pill" title="Multiple answers">Multi‑select</span>':''}</div>
+      <div class="badge">Selected: ${chosen.size} </div>
+    </div>
+    <div class="progress" style="margin:10px 0 12px 0"><div class="bar" style="width:${pct}%"></div></div>
+    ${navBlock('nav-top')}
+    <div class="q-title">#${q.number ?? idx}</div>
+    <div class="q-text">${escapeHtml(q.question)}</div>
+    <div class="opts">
+      ${q.options.map(opt => {
+        const checked = chosen.has(opt.key) ? 'checked' : '';
+        const input = multi
+          ? `<input type="checkbox" name="opt" value="${opt.key}" ${checked} />`
+          : `<input type="radio" name="opt" value="${opt.key}" ${checked} />`;
+        return `<label class="opt">${input}<div><div>${escapeHtml(opt.text)}</div></div></label>`;
+      }).join('')}
+    </div>
+    ${renderExhibits(q)}
+    ${navBlock('nav-bottom')}
+  `;
+
+  // Wire events
+  $$("#exam input[name='opt']").forEach(inp=>{
+    inp.addEventListener('change', ()=>{
+      const set = state.answers.get(q.number) || new Set();
+      if(inp.type === "radio"){
+        set.clear();
+        if(inp.checked) set.add(inp.value);
+      }else{
+        if(inp.checked) set.add(inp.value); else set.delete(inp.value);
+      }
+      state.answers.set(q.number, set);
+      renderQuestion(); // refresh "Selected" count
+      saveProgress();
+    });
+  });
+  $$(".nav-btn").forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const action = btn.dataset.action;
+      if(action === "prev" && state.pos > 0){
+        state.pos--;
+        renderQuestion();
+        saveProgress();
+        window.scrollTo({top:0, behavior:"smooth"});
+      }else if(action === "clear"){
+        state.answers.set(q.number, new Set());
+        renderQuestion();
+        saveProgress();
+      }else if(action === "next"){
+        if(isLast) gradeExam();
+        else {
+          state.pos++;
+          renderQuestion();
+          saveProgress();
+          window.scrollTo({top:0, behavior:"smooth"});
+        }
+      }
+    });
+  });
+}
+
+function renderStudyQuestion(){
+  const el = $("#exam");
+  const q = state.selection[state.pos];
+  const total = state.selection.length;
+  const idx = state.pos + 1;
+  const isLast = idx === total;
+  const multi = (q.correct && q.correct.length > 1);
+  const pct = Math.round((idx-1)/total*100);
+
+  const navBlock = (posClass="") => `
+    <div class="nav ${posClass}">
+      <button class="secondary nav-btn" data-action="prev" ${idx===1?'disabled':''}>◀ Prev</button>
+      <button class="nav-btn" data-action="next">${isLast?'Finish ▶':'Next ▶'}</button>
+    </div>
+  `;
+
+  const opts = q.options.map(o=>{
+    const isC = (q.correct||[]).includes(o.key);
+    const badge = isC ? '<span class="pill pill-correct">correct</span>' : '';
+    const cls = isC ? 'opt opt-correct' : 'opt';
+    return `<div class="${cls}"><div>${escapeHtml(o.text)} ${badge}</div></div>`;
+  }).join('');
+
+  const expHTML = q.explanation ? formatExplanation(q.explanation) : '';
+  const discussionHTML = q.discussionSummary ? escapeHtml(q.discussionSummary) : '';
+  const reviewBadge = q.review_flag
+    ? `<div class="badge" title="Independent review overrode the community answer" style="margin-top:8px">Reviewed: answer corrected from community vote (was ${(q.original_correct||[]).join(', ')})</div>`
+    : '';
+
+  el.innerHTML = `
+    <div class="kbr" style="justify-content:space-between">
+      <div class="badge">Study: Question ${idx} of ${total} ${multi?'<span class="pill" title="Multiple answers">Multi‑select</span>':''}</div>
+    </div>
+    <div class="progress" style="margin:10px 0 12px 0"><div class="bar" style="width:${pct}%"></div></div>
+    ${navBlock('nav-top')}
+    <div class="q-title">#${q.number ?? idx}</div>
+    <div class="q-text">${escapeHtml(q.question)}</div>
+    <div class="opts">${opts}</div>
+    ${reviewBadge}
+    ${expHTML ? `<div class="exp"><strong>Explanation</strong>${expHTML}</div>` : ''}
+    ${discussionHTML ? `<div class="exp"><strong>Discussion</strong><p>${discussionHTML}</p></div>` : ''}
+    ${renderReferences(q)}
+    ${renderExhibits(q)}
+    ${navBlock('nav-bottom')}
+  `;
+
+  $$(".nav-btn").forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const action = btn.dataset.action;
+      if(action === "prev" && state.pos > 0){
+        state.pos--;
+        renderQuestion();
+        window.scrollTo({top:0, behavior:"smooth"});
+      }else if(action === "next"){
+        if(isLast){
+          $("#exam").classList.add("hidden");
+          document.querySelector('.controls').classList.remove('hidden');
+          window.scrollTo({top:0, behavior:"smooth"});
+        }else{
+          state.pos++;
+          renderQuestion();
+          window.scrollTo({top:0, behavior:"smooth"});
+        }
+      }
+    });
+  });
+}
+
+function renderReferences(q){
+  if(!q.references || !q.references.length) return "";
+  const links = q.references.map(u => `<li><a href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer">${escapeHtml(u)}</a></li>`).join('');
+  return `<div class="exp"><strong>References</strong><ul>${links}</ul></div>`;
+}
+
+function renderExhibits(q){
+  if(!q.exhibits || !q.exhibits.length) return "";
+  const imgs = q.exhibits.map(p=>{
+    const b = basename(p);
+    const url = state.images.get(b);
+    if(url) return `<figure class="exhibits"><img src="${url}" alt="${b}" /><figcaption class="muted">${b}</figcaption></figure>`;
+    return `<div class="muted">Exhibit not loaded: <code>${b}</code></div>`;
+  }).join("");
+  return `<div style="margin-top:12px"><div class="badge">Exhibits</div>${imgs}</div>`;
+}
+
+function gradeExam(){
+  const total = state.selection.length;
+  let correctCount = 0;
+  const results = [];
+  for(const q of state.selection){
+    const picked = Array.from(state.answers.get(q.number)||new Set()).sort();
+    const need = (q.correct||[]).map(s=>String(s).toUpperCase()).sort();
+    const ok = JSON.stringify(picked) === JSON.stringify(need);
+    if(ok) correctCount++;
+    results.push({q, picked, need, ok});
+  }
+  const pct = Math.round(correctCount/total*100);
+  clearProgress();
+  showResults(pct, correctCount, total, results);
+}
+
+function esc(s){ return (s||"")+""; }
+function escapeHtml(s){ return esc(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+function formatExplanation(text){
+  if(!text) return "";
+  const safe = escapeHtml(String(text));
+  const enhanced = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  const lines = enhanced.replace(/\r\n?/g, "\n").split("\n");
+  let out = [], bullets = [], paras = [];
+  function flushBullets(){
+    if(bullets.length){
+      out.push("<ul>" + bullets.map(li => "<li>" + li + "</li>").join("") + "</ul>");
+      bullets = [];
+    }
+  }
+  function flushPara(){
+    if(paras.length){
+      const t = paras.join(" ").replace(/\s{2,}/g, " ").trim();
+      if(t) out.push("<p>" + t + "</p>");
+      paras = [];
+    }
+  }
+  for(const raw of lines){
+    const line = raw.trim();
+    if(/^[-\u2022]\s+/.test(line)){        // "- " or "• "
+      flushPara();
+      bullets.push(line.replace(/^[-\u2022]\s+/, "").trim());
+    }else if(line === ""){
+      flushBullets(); flushPara();
+    }else{
+      flushBullets(); paras.push(line);
+    }
+  }
+  flushBullets(); flushPara();
+  return out.join("");
+}
+
+function showResults(pct, correctCount, total, results){ document.querySelector('.controls').classList.remove('hidden');
+  $("#exam").classList.add("hidden");
+  const res = $("#results");
+  const mood = pct>=85?'good':(pct>=70?'warn':'bad');
+  res.innerHTML = `
+    <div class="score">
+      <div class="pct ${mood}">${pct}%</div>
+      <div>
+        <div><strong>${correctCount}</strong> of <strong>${total}</strong> correct</div>
+        <div class="muted">Passing threshold commonly 70–85% (for reference only).</div>
+      </div>
+      <div style="flex:1"></div>
+      <button id="retakeBtn" class="secondary">Retake</button>
+    </div>
+    <h2>Review</h2>
+    <div class="review">
+      ${results.map((r,i)=>{
+        const multi = (r.q.correct && r.q.correct.length>1);
+        const head = `#${r.q.number ?? (i+1)} ${escapeHtml(r.q.question)}`;
+        const keyToText = (keys)=>{
+          const map = new Map(r.q.options.map(o=>[o.key, o.text]));
+          return (keys||[]).map(k => map.get(k) || k).join(', ') || '—';
+        };
+        const pickedLabels = keyToText(r.picked);
+        const needLabels = keyToText(r.need);
+        const expHTML = r.q.explanation ? formatExplanation(r.q.explanation) : '';
+        const discussionHTML = r.q.discussionSummary ? escapeHtml(r.q.discussionSummary) : '';
+        const opts = r.q.options.map(o=>{
+          const isC = r.need.includes(o.key);
+          const isP = r.picked.includes(o.key);
+          const badge = isC?'<span class="pill pill-correct">correct</span>':'';
+          const cls = isC ? 'opt opt-correct' : (isP ? 'opt opt-wrong' : 'opt');
+          return `<div class="${cls}"><div>${escapeHtml(o.text)} ${badge}</div></div>`;
+        }).join('');
+        const exhibits = (r.q.exhibits||[]).map(p=>{
+          const b = basename(p); const url = state.images.get(b);
+          if(url) return `<div class="exhibits"><img src="${url}" alt="${b}" /><div class="muted">${b}</div></div>`;
+          return `<div class="muted">Exhibit not loaded: <code>${b}</code></div>`;
+        }).join('');
+        return `<div class="q ${r.ok?'correct':'wrong'}">
+          <div class="q-title">${head}</div>
+
+          <div style="margin-top:8px">${opts}</div>
+          ${expHTML ? `<div class="exp"><strong>Explanation</strong>${expHTML}</div>` : ''}
+          ${discussionHTML ? `<div class="exp"><strong>Discussion</strong><p>${discussionHTML}</p></div>` : ''}
+          ${renderReferences(r.q)}
+          ${exhibits? `<div style="margin-top:8px"><div class="badge">Exhibits</div>${exhibits}</div>`:''}
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+  $("#results").classList.remove("hidden");
+  $("#retakeBtn").addEventListener('click', ()=>{
+    $("#results").classList.add("hidden");
+    window.scrollTo({top:0, behavior:"smooth"});
+  });
+}
+
+/* ===== Theme Toggle ===== */
+const THEME_KEY='efw_theme';
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  try{ localStorage.setItem(THEME_KEY, t); }catch(e){}
+  const btn=document.getElementById('themeBtn');
+  if(btn) btn.textContent = (t==='dark') ? 'Light theme' : 'Dark theme';
+}
+function detectInitialTheme(){
+  try{
+    const saved = localStorage.getItem(THEME_KEY);
+    if(saved==='light'||saved==='dark') return saved;
+  }catch(e){}
+  return (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+}
+(function initTheme(){
+  applyTheme(detectInitialTheme());
+  const btn=document.getElementById('themeBtn');
+  if(btn){ btn.addEventListener('click', ()=>{
+    const cur=document.documentElement.getAttribute('data-theme')||'dark';
+    applyTheme(cur==='dark' ? 'light' : 'dark');
+  });}
+})();
+
+</script>
+
+</body>
+</html>
